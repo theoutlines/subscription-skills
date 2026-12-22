@@ -18,9 +18,8 @@ teardown.json shape (see example.json next to this script):
   "subtitle": "Fitness app - onboarding paywall",
   "verdict":  "Clean layout, but pricing hides what annual saves.",
   "score": {
-    "dimensions": [
-      {"label": "Value clarity", "score": 14, "max": 20}, ...
-    ]
+    "checks": {"headline": "full", "results": "half", ...},
+    "price_conflict": false
   },
   "strengths": ["Outcome-led headline", "Full-width CTA"],
   "items": [
@@ -47,6 +46,8 @@ except ImportError:  # pragma: no cover
     sys.exit("Pillow is required: pip install pillow")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from score import compute  # noqa: E402
 FONT_DIR = os.path.normpath(os.path.join(HERE, "..", "assets", "fonts"))
 
 # ---------------------------------------------------------------- palette ---
@@ -174,21 +175,9 @@ def grade_for(total):
 
 
 def normalize(data):
-    dims = (data.get("score") or {}).get("dimensions") or []
-    for d in dims:
-        d["max"] = max(1, int(d.get("max", 0) or 0))
-        d["score"] = max(0, min(int(round(float(d.get("score", 0) or 0))), d["max"]))
-    total_max = sum(d["max"] for d in dims) or 100
-    total = sum(d["score"] for d in dims)
-    if dims and total_max != 100:
-        total = int(round(total * 100.0 / total_max))
-    given = (data.get("score") or {}).get("total")
-    if given is not None and dims and abs(int(given) - total) > 1:
-        print("note: score.total (%s) != sum of dimensions (%s); using the sum" % (given, total),
-              file=sys.stderr)
-    if not dims and given is not None:
-        total = int(given)
-    data["_total"] = max(0, min(100, total))
+    result = compute(data.get("score"))  # the marks decide; hand-typed totals are never used
+    data["score"]["dimensions"] = result["dimensions"]
+    data["_total"] = result["total"]
     items = data.get("items") or []
     for i, it in enumerate(items):
         it.setdefault("n", i + 1)
@@ -501,7 +490,10 @@ def main():
     a = ap.parse_args()
     with open(a.data, "r", encoding="utf-8") as fh:
         data = json.load(fh)
-    path, size = render(data, a.image, a.out)
+    try:
+        path, size = render(data, a.image, a.out)
+    except ValueError as e:
+        sys.exit("score error: %s" % e)
     print("saved %s (%dx%d)" % (path, size[0], size[1]))
 
 

@@ -1,0 +1,534 @@
+diff --git a/plugins/subscription-skills/skills/paywall-teardown/SKILL.md b/plugins/subscription-skills/skills/paywall-teardown/SKILL.md
+index d65c70a..6148184 100644
+--- a/plugins/subscription-skills/skills/paywall-teardown/SKILL.md
++++ b/plugins/subscription-skills/skills/paywall-teardown/SKILL.md
+@@ -87,9 +87,11 @@ Read both before writing the teardown:
+    weak (an "improve" not an "add"). Run every cross-check — never recommend
+    adding what already exists in some form.
+ 
+-5. **Score.** Run every check in `references/scoring.md`: full, half or zero
+-   points, nothing else. Then apply the consistency rule — every dimension
+-   that lost 3+ points needs a matching row in the table.
++5. **Score.** Mark every check in `references/scoring.md` full, half or
++   zero and decide `price_conflict`, then run `scripts/score.py` (see below)
++   and use its numbers as printed. Never add up or adjust a score yourself.
++   Then apply the consistency rule — every dimension that lost 3+ points
++   needs a matching row in the table.
+ 
+ 6. **Prioritize.** Rank by impact × confidence × effort. Select 5–8 items;
+    for a Strong paywall (85+), 3–8 is fine — never pad the table.
+@@ -118,14 +120,13 @@ bars, and the ranked tests. It is the part people save and share, so make it.
+    {
+      "subtitle": "Fitness app · onboarding paywall",
+      "verdict": "Line 1's read, minus the vertical (the subtitle names it).",
+-     "score": {"dimensions": [
+-       {"key": "value",     "label": "Value clarity",    "score": 0, "max": 20},
+-       {"key": "pricing",   "label": "Pricing clarity",  "score": 0, "max": 20},
+-       {"key": "hierarchy", "label": "Visual hierarchy", "score": 0, "max": 20},
+-       {"key": "trust",     "label": "Trust & proof",    "score": 0, "max": 15},
+-       {"key": "cta",       "label": "CTA",              "score": 0, "max": 15},
+-       {"key": "offer",     "label": "Offer & nudges",   "score": 0, "max": 10}
+-     ]},
++     "score": {
++       "checks": {
++         "headline": "full | half | zero",
++         "…": "one mark for each of the 23 IDs in references/scoring.md"
++       },
++       "price_conflict": "false, or what contradicts what"
++     },
+      "strengths": ["2–4 short strengths, 2–5 words each"],
+      "items": [
+        {"n": 1, "priority": "High", "pattern": "Plan visual hierarchy",
+@@ -147,7 +148,18 @@ bars, and the ranked tests. It is the part people save and share, so make it.
+    - Keep `test` to one sentence; the card truncates past two lines.
+    - Use the en dash (–) in ranges, matching the table.
+ 
+-3. **Run the script** that ships in this skill's `scripts/` folder (the folder
++3. **Get the score.** Do this even when you can't render the card:
++
++   ```bash
++   python3 <skill-dir>/scripts/score.py --data teardown.json
++   ```
++
++   It prints the total, the dimension scores and a table of all 23 checks.
++   If it reports an error or a missing row, fix the data and run it again. If
++   you can't run code, add up the marks by the same rules and say the score
++   was added by hand.
++
++4. **Run the render script** that ships in this skill's `scripts/` folder (the folder
+    next to this SKILL.md):
+ 
+    ```bash
+@@ -159,16 +171,17 @@ bars, and the ranked tests. It is the part people save and share, so make it.
+    directory elsewhere. The only dependency is Pillow; if it's missing, try
+    `pip install pillow`.
+ 
+-4. **Check the pins** if you can view the PNG: each callout dot should sit on
++5. **Check the pins** if you can view the PNG: each callout dot should sit on
+    (or right at) its element. If a dot is clearly off, fix its fractions and
+    re-render once. Don't loop on it.
+ 
+-5. **Share the PNG** with the user using the surface's file sharing, placed
++6. **Share the PNG** with the user using the surface's file sharing, placed
+    after the table. Don't describe the card's contents or how it was made.
+ 
+ If rendering fails for any reason, skip the card silently and deliver the
+ text teardown. The text answer is complete on its own; never block on the
+-card, and never show the user errors, JSON, or script output.
++card, and never show the user errors, JSON, or script output (the check table is the
++one exception).
+ 
+ ## Output format
+ 
+@@ -207,6 +220,9 @@ same fields. Columns, exactly:
+ 
+ **The report card** — the PNG, shared right after the table.
+ 
++**How the score adds up** — the 23-check table exactly as `score.py` printed
++it, under that heading.
++
+ **The disclaimer**, verbatim:
+ > *Patterns are drawn from Adapty's teardowns of top apps across numerous verticals; impact ranges are expected effect, not measured lift for your app.*
+ 
+@@ -245,7 +261,12 @@ same fields. Columns, exactly:
+ ## Re-runs
+ 
+ If the user comes back with an updated screenshot of the same paywall, score
+-it with the same rubric and open with the change: "28 → 61. The plan
++it from zero: mark all 23 checks again from the new image, without looking up
++the old marks first. Then run `score.py --data new.json --previous old.json`
++(when the old marks exist) and explain the change only by the checks it lists.
++If a mark moved but that part of the screen didn't, look at the screen again
++and settle it. Earlier scores without marks can't be compared: say so.
++Open with the change: "28 → 61. The plan
+ hierarchy and savings fixes landed; trust is still at zero." Then the usual
+ structure, with rows that were fixed moved into "Already working".
+ 
+diff --git a/plugins/subscription-skills/skills/paywall-teardown/references/scoring.md b/plugins/subscription-skills/skills/paywall-teardown/references/scoring.md
+index 0a23546..6f041ef 100644
+--- a/plugins/subscription-skills/skills/paywall-teardown/references/scoring.md
++++ b/plugins/subscription-skills/skills/paywall-teardown/references/scoring.md
+@@ -9,7 +9,10 @@ checks below, never from overall impression.
+ 
+ - Each check has a point value. Award **full** points when the check is
+   clearly met, **half** (round down) when it is partly met, **zero** when it
+-  is missing. No other values.
++  is missing. No other values. `urgency` is full or zero only.
++- **Mark, don't add up.** You give the marks; `scripts/score.py` turns them
++  into points, dimension scores and the total. Never write a dimension score
++  or a total it didn't print.
+ - Score only what is visible. If a check can't be judged from the screenshot
+   (e.g. the image is cropped above the CTA), award half and say so in the
+   read line.
+@@ -19,61 +22,73 @@ checks below, never from overall impression.
+ - When a check reads as borderline, use the tie-breaks written under it.
+   They exist so that two runs land on the same number.
+ - **Hard cap:** if prices contradict each other or the billing period is
+-  unreadable for any plan, cap Pricing clarity at 5 and make that row
+-  "Fix first".
++  unreadable for any plan, Pricing clarity can't go above 5 and that row is
++  "Fix first". Set `price_conflict` to a short note on what contradicts what
++  and the script applies the cap; otherwise set it to `false`. If you are
++  about to write that a price may mislead, it is a conflict. It counts when:
++  - a "was" or crossed-out price on a plan differs from that same plan's own
++    standard or renewal price shown on screen, unless the label says what it
++    is compared with ("vs monthly");
++  - a savings amount or percentage doesn't follow from the prices it names;
++  - two prices for the same plan and period disagree.
++  Unfilled template values (`{Price}`) are not a conflict: say prices weren't
++  judged.
++- **Every score starts from zero.** On a changed or repeated screenshot, mark
++  all 23 checks again from the new image. Never carry marks over, and never
++  add points to an old total for "fixed" items.
+ 
+ ## 1. Value clarity — 20
+ 
+-| Check | Pts |
+-|---|---|
+-| Headline states an outcome or the user's goal, not "Go Premium" / "Unlock Pro" / the app name | 5 |
+-| Value points describe results, not feature names. Half: a mix of both | 5 |
+-| Value block is scannable: 5 items or fewer, one line each, icons or clear markers, no paragraph | 4 |
+-| Hero shows the result, the product in use, or something category-relevant (not abstract filler) | 3 |
+-| A free-vs-paid or before/after contrast is visible. A before/after hero earns this AND the hero check: it's the strongest value signal a paywall can show | 3 |
++| ID | Check | Pts |
++|---|---|---|
++| `headline` | Headline states an outcome or the user's goal, not "Go Premium" / "Unlock Pro" / the app name | 5 |
++| `results` | Value points describe results, not feature names. Half: a mix of both | 5 |
++| `scannable` | Value block is scannable: 5 items or fewer, one line each, icons or clear markers, no paragraph | 4 |
++| `hero` | Hero shows the result, the product in use, or something category-relevant (not abstract filler) | 3 |
++| `contrast` | A free-vs-paid or before/after contrast is visible. A before/after hero earns this AND the hero check: it's the strongest value signal a paywall can show | 3 |
+ 
+ ## 2. Pricing clarity — 20
+ 
+-| Check | Pts |
+-|---|---|
+-| Every plan shows its billing period unambiguously next to the price | 6 |
+-| The longer plan shows a per-week / per-month equivalent, or a comparison against the shorter plan. Half: only a crossed-out reference price with no period equivalent | 5 |
+-| Savings are visible (badge, strikethrough, "Save X%") and legible | 5 |
+-| Trial offered: full if trial length AND the price that follows are both stated on the selected plan or under the CTA, with the link between them explicit ("then $X/year"); half if they sit near each other but the link is implied. No trial: full if the charge today is unambiguous | 4 |
++| ID | Check | Pts |
++|---|---|---|
++| `period` | Every plan shows its billing period unambiguously next to the price | 6 |
++| `equivalent` | The longer plan shows a per-week / per-month equivalent, or a comparison against the shorter plan. Half: only a crossed-out reference price with no period equivalent | 5 |
++| `savings` | Savings are visible (badge, strikethrough, "Save X%") and legible | 5 |
++| `terms` | Trial offered: full if trial length AND the price that follows are both stated on the selected plan or under the CTA, with the link between them explicit ("then $X/year"); half if they sit near each other but the link is implied. No trial: full if the charge today is unambiguous | 4 |
+ 
+ ## 3. Visual hierarchy — 20
+ 
+-| Check | Pts |
+-|---|---|
+-| One plan is clearly dominant (fill, border, size or pre-selection) and sits first or is pre-selected | 6 |
+-| Clear scan path: headline → value → plans → CTA, with nothing competing with the CTA for attention | 5 |
+-| Legibility: key text has strong contrast, nothing important sits on a busy image without a scrim, nothing important is tiny grey text | 5 |
+-| Decision zone (plans → CTA) is uncluttered: no legal paragraph or secondary content between them | 4 |
++| ID | Check | Pts |
++|---|---|---|
++| `dominant_plan` | One plan is clearly dominant (fill, border, size or pre-selection) and sits first or is pre-selected | 6 |
++| `scan_path` | Clear scan path: headline → value → plans → CTA, with nothing competing with the CTA for attention | 5 |
++| `legibility` | Legibility: key text has strong contrast, nothing important sits on a busy image without a scrim, nothing important is tiny grey text | 5 |
++| `decision_zone` | Decision zone (plans → CTA) is uncluttered: no legal paragraph or secondary content between them | 4 |
+ 
+ ## 4. Trust & proof — 15
+ 
+-| Check | Pts |
+-|---|---|
+-| Social proof is on screen. Full: specific rating + volume, or result-referencing testimonial. Half: vague ("Loved by millions") or a rating without volume | 6 |
+-| A reassurance line sits next to the CTA ("Cancel anytime", "No charge today") | 5 |
+-| The category's trust axis is addressed — see the table below | 4 |
++| ID | Check | Pts |
++|---|---|---|
++| `social_proof` | Social proof is on screen. Full: specific rating + volume, or result-referencing testimonial. Half: vague ("Loved by millions") or a rating without volume | 6 |
++| `reassurance` | A reassurance line sits next to the CTA ("Cancel anytime", "No charge today") | 5 |
++| `trust_axis` | The category's trust axis is addressed — see the table below | 4 |
+ 
+ ## 5. CTA — 15
+ 
+-| Check | Pts |
+-|---|---|
+-| CTA is the single highest-contrast element on screen | 5 |
+-| CTA text names the outcome or exactly what happens ("Start My Free Week", "Unlock My Plan"). Half: a short generic action with the offer in it ("Try Free", "Start Trial"). Zero: "Continue" / "Subscribe" / "Next" | 4 |
+-| CTA is full-width or close to it (~80%+ of the screen width) | 3 |
+-| CTA is visible without scrolling and sits in the bottom third (thumb zone) | 3 |
++| ID | Check | Pts |
++|---|---|---|
++| `cta_contrast` | CTA is the single highest-contrast element on screen | 5 |
++| `cta_text` | CTA text names the outcome or exactly what happens ("Start My Free Week", "Unlock My Plan"). Half: a short generic action with the offer in it ("Try Free", "Start Trial"). Zero: "Continue" / "Subscribe" / "Next" | 4 |
++| `cta_width` | CTA is full-width or close to it (~80%+ of the screen width) | 3 |
++| `cta_position` | CTA is visible without scrolling and sits in the bottom third (thumb zone) | 3 |
+ 
+ ## 6. Offer & nudges — 10
+ 
+-| Check | Pts |
+-|---|---|
+-| The target plan carries a high-contrast badge: "Best value", "Most popular", or a savings badge like "Save 70%" | 5 |
+-| Price anchoring: a reference plan or reference price makes the target plan look like the deal | 3 |
+-| Urgency matches the offer: with a visible discount, a deadline or timer sits near the plans; without a discount, there is no timer. Either way full points. Discount with no deadline, or a timer with no discount: zero | 2 |
++| ID | Check | Pts |
++|---|---|---|
++| `badge` | The target plan carries a high-contrast badge: "Best value", "Most popular", or a savings badge like "Save 70%" | 5 |
++| `anchor` | Price anchoring: a reference plan or reference price makes the target plan look like the deal | 3 |
++| `urgency` | Urgency matches the offer: with a visible discount, a deadline or timer sits near the plans; without a discount, there is no timer. Either way full points. Discount with no deadline, or a timer with no discount: zero | 2 |
+ 
+ ### Trust axis by category
+ 
+@@ -103,5 +118,5 @@ and judge anchoring by whether the price is framed against something
+ | 50–69 | Leaking | The basics are costing conversions. |
+ | 0–49 | Needs work | Fix the basics before testing anything subtle. |
+ 
+-The render script computes the grade from the total, so only pass the
+-dimension scores.
++The scripts compute the dimension scores, the total and the grade, so only
++pass the marks.
+diff --git a/plugins/subscription-skills/skills/paywall-teardown/scripts/example.json b/plugins/subscription-skills/skills/paywall-teardown/scripts/example.json
+index a0144bc..2c19ef1 100644
+--- a/plugins/subscription-skills/skills/paywall-teardown/scripts/example.json
++++ b/plugins/subscription-skills/skills/paywall-teardown/scripts/example.json
+@@ -2,44 +2,32 @@
+   "subtitle": "Fitness app · onboarding paywall",
+   "verdict": "Clean and readable, but nothing tells the user which plan to pick, what yearly saves, or why to trust it.",
+   "score": {
+-    "dimensions": [
+-      {
+-        "key": "value",
+-        "label": "Value clarity",
+-        "score": 2,
+-        "max": 20
+-      },
+-      {
+-        "key": "pricing",
+-        "label": "Pricing clarity",
+-        "score": 10,
+-        "max": 20
+-      },
+-      {
+-        "key": "hierarchy",
+-        "label": "Visual hierarchy",
+-        "score": 7,
+-        "max": 20
+-      },
+-      {
+-        "key": "trust",
+-        "label": "Trust & proof",
+-        "score": 0,
+-        "max": 15
+-      },
+-      {
+-        "key": "cta",
+-        "label": "CTA",
+-        "score": 6,
+-        "max": 15
+-      },
+-      {
+-        "key": "offer",
+-        "label": "Offer & nudges",
+-        "score": 3,
+-        "max": 10
+-      }
+-    ]
++    "checks": {
++      "headline": "zero",
++      "results": "zero",
++      "scannable": "half",
++      "hero": "zero",
++      "contrast": "zero",
++      "period": "full",
++      "equivalent": "zero",
++      "savings": "zero",
++      "terms": "full",
++      "dominant_plan": "zero",
++      "scan_path": "half",
++      "legibility": "full",
++      "decision_zone": "zero",
++      "social_proof": "zero",
++      "reassurance": "zero",
++      "trust_axis": "zero",
++      "cta_contrast": "half",
++      "cta_text": "zero",
++      "cta_width": "half",
++      "cta_position": "full",
++      "badge": "zero",
++      "anchor": "half",
++      "urgency": "full"
++    },
++    "price_conflict": false
+   },
+   "strengths": [
+     "Billing period on both plans",
+@@ -144,4 +132,4 @@
+       }
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff --git a/plugins/subscription-skills/skills/paywall-teardown/scripts/render_report.py b/plugins/subscription-skills/skills/paywall-teardown/scripts/render_report.py
+index 283931d..c0beb11 100644
+--- a/plugins/subscription-skills/skills/paywall-teardown/scripts/render_report.py
++++ b/plugins/subscription-skills/skills/paywall-teardown/scripts/render_report.py
+@@ -18,9 +18,8 @@ teardown.json shape (see example.json next to this script):
+   "subtitle": "Fitness app - onboarding paywall",
+   "verdict":  "Clean layout, but pricing hides what annual saves.",
+   "score": {
+-    "dimensions": [
+-      {"label": "Value clarity", "score": 14, "max": 20}, ...
+-    ]
++    "checks": {"headline": "full", "results": "half", ...},
++    "price_conflict": false
+   },
+   "strengths": ["Outcome-led headline", "Full-width CTA"],
+   "items": [
+@@ -47,6 +46,8 @@ except ImportError:  # pragma: no cover
+     sys.exit("Pillow is required: pip install pillow")
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++from score import compute  # noqa: E402
+ FONT_DIR = os.path.normpath(os.path.join(HERE, "..", "assets", "fonts"))
+ 
+ # ---------------------------------------------------------------- palette ---
+@@ -174,21 +175,9 @@ def grade_for(total):
+ 
+ 
+ def normalize(data):
+-    dims = (data.get("score") or {}).get("dimensions") or []
+-    for d in dims:
+-        d["max"] = max(1, int(d.get("max", 0) or 0))
+-        d["score"] = max(0, min(int(round(float(d.get("score", 0) or 0))), d["max"]))
+-    total_max = sum(d["max"] for d in dims) or 100
+-    total = sum(d["score"] for d in dims)
+-    if dims and total_max != 100:
+-        total = int(round(total * 100.0 / total_max))
+-    given = (data.get("score") or {}).get("total")
+-    if given is not None and dims and abs(int(given) - total) > 1:
+-        print("note: score.total (%s) != sum of dimensions (%s); using the sum" % (given, total),
+-              file=sys.stderr)
+-    if not dims and given is not None:
+-        total = int(given)
+-    data["_total"] = max(0, min(100, total))
++    result = compute(data.get("score"))  # the marks decide; hand-typed totals are never used
++    data["score"]["dimensions"] = result["dimensions"]
++    data["_total"] = result["total"]
+     items = data.get("items") or []
+     for i, it in enumerate(items):
+         it.setdefault("n", i + 1)
+@@ -501,7 +490,10 @@ def main():
+     a = ap.parse_args()
+     with open(a.data, "r", encoding="utf-8") as fh:
+         data = json.load(fh)
+-    path, size = render(data, a.image, a.out)
++    try:
++        path, size = render(data, a.image, a.out)
++    except ValueError as e:
++        sys.exit("score error: %s" % e)
+     print("saved %s (%dx%d)" % (path, size[0], size[1]))
+ 
+ 
+diff --git a/plugins/subscription-skills/skills/paywall-teardown/scripts/score.py b/plugins/subscription-skills/skills/paywall-teardown/scripts/score.py
+new file mode 100644
+index 0000000..7348b5e
+--- /dev/null
++++ b/plugins/subscription-skills/skills/paywall-teardown/scripts/score.py
+@@ -0,0 +1,143 @@
++#!/usr/bin/env python3
++"""Add up a paywall score from the checks in references/scoring.md.
++
++You mark each check full, half or zero; the script does the arithmetic,
++applies the Pricing cap and refuses anything the rubric doesn't allow.
++
++Usage:
++  python3 score.py --data teardown.json [--previous old-teardown.json]
++
++teardown.json needs:
++  "score": {
++    "checks": {"headline": "full", "results": "half", ...all 23...},
++    "price_conflict": false
++  }
++price_conflict is false, or a short string saying what contradicts what.
++"""
++
++import argparse
++import json
++import sys
++
++# (dimension key, label, [(check id, points, what it checks)])
++RUBRIC = [
++    ("value", "Value clarity", [
++        ("headline", 5, "Headline states an outcome"),
++        ("results", 5, "Value points describe results"),
++        ("scannable", 4, "Value block is scannable"),
++        ("hero", 3, "Hero is relevant"),
++        ("contrast", 3, "Free vs paid or before/after"),
++    ]),
++    ("pricing", "Pricing clarity", [
++        ("period", 6, "Billing period next to every price"),
++        ("equivalent", 5, "Longer plan compared per month/week"),
++        ("savings", 5, "Savings visible and legible"),
++        ("terms", 4, "Trial terms, or the charge today"),
++    ]),
++    ("hierarchy", "Visual hierarchy", [
++        ("dominant_plan", 6, "One plan is dominant"),
++        ("scan_path", 5, "Clear scan path to the CTA"),
++        ("legibility", 5, "Key text is legible"),
++        ("decision_zone", 4, "Plans to CTA is uncluttered"),
++    ]),
++    ("trust", "Trust & proof", [
++        ("social_proof", 6, "Social proof on screen"),
++        ("reassurance", 5, "Reassurance next to the CTA"),
++        ("trust_axis", 4, "Category trust axis addressed"),
++    ]),
++    ("cta", "CTA", [
++        ("cta_contrast", 5, "CTA has the highest contrast"),
++        ("cta_text", 4, "CTA names the outcome"),
++        ("cta_width", 3, "CTA is full width"),
++        ("cta_position", 3, "CTA visible, in the thumb zone"),
++    ]),
++    ("offer", "Offer & nudges", [
++        ("badge", 5, "Badge on the target plan"),
++        ("anchor", 3, "Price anchoring"),
++        ("urgency", 2, "Urgency matches the offer"),
++    ]),
++]
++NO_HALF = {"urgency"}      # the rubric gives this check full or zero only
++PRICING_CAP = 5
++GRADES = [(85, "Strong"), (70, "Solid"), (50, "Leaking"), (0, "Needs work")]  # as in scoring.md
++
++
++def points(check, mark, worth):
++    """Points for one mark: full, half (rounded down) or zero."""
++    if mark == "half" and check in NO_HALF:
++        raise ValueError('"%s" is full or zero only' % check)
++    try:
++        return {"full": worth, "half": worth // 2, "zero": 0}[mark]
++    except (KeyError, TypeError):
++        raise ValueError('"%s" must be full, half or zero, not %r' % (check, mark))
++
++
++def compute(score):
++    """Return {"dimensions", "rows", "total", "capped"} or raise ValueError."""
++    score = score or {}
++    checks = score.get("checks")
++    if not isinstance(checks, dict):
++        raise ValueError("score.checks is missing: mark every check, don't pass dimension totals")
++    known = {c for _, _, cs in RUBRIC for c, _, _ in cs}
++    missing, extra = sorted(known - set(checks)), sorted(set(checks) - known)
++    if missing or extra:
++        raise ValueError("score.checks: missing %s; unknown %s" % (missing or "none", extra or "none"))
++    conflict = score.get("price_conflict")
++    if conflict is not False and not (isinstance(conflict, str) and conflict.strip()):
++        raise ValueError("score.price_conflict must be false or say what contradicts what")
++
++    dims, rows, capped = [], [], False
++    for key, label, cs in RUBRIC:
++        got = 0
++        for check, worth, text in cs:
++            p = points(check, checks[check], worth)
++            got += p
++            rows.append({"dimension": label, "check": check, "text": text,
++                         "mark": checks[check], "points": p, "max": worth})
++        if key == "pricing" and conflict and got > PRICING_CAP:
++            got, capped = PRICING_CAP, True
++        dims.append({"key": key, "label": label, "score": got, "max": sum(w for _, w, _ in cs)})
++    return {"dimensions": dims, "rows": rows, "total": sum(d["score"] for d in dims), "capped": capped}
++
++
++def report(data, previous=None):
++    score = data.get("score")
++    r = compute(score)
++    grade = next(g for floor, g in GRADES if r["total"] >= floor)
++    out = ["Total: %d/100 · %s" % (r["total"], grade),
++           " · ".join("%s %d/%d" % (d["label"], d["score"], d["max"]) for d in r["dimensions"]), "",
++           "| Dimension | Check | Mark | Points |", "|---|---|---|---|"]
++    out += ["| %(dimension)s | %(text)s | %(mark)s | %(points)d/%(max)d |" % x for x in r["rows"]]
++    if score.get("price_conflict"):
++        out += ["", "Prices contradict (%s): Pricing clarity can't go above %d%s." % (
++            score["price_conflict"], PRICING_CAP, "" if r["capped"] else " (already at or below)")]
++        if not any(str(i.get("priority", "")).lower() == "fix first" for i in data.get("items") or []):
++            out.append('Missing: a "Fix first" row for the price conflict.')
++    if previous:
++        old = compute(previous.get("score"))
++        out += ["", "Change: %d -> %d" % (old["total"], r["total"])]
++        moved = ["- %s: %s -> %s (%+d)" % (n["text"], o["mark"], n["mark"], n["points"] - o["points"])
++                 for o, n in zip(old["rows"], r["rows"]) if o["mark"] != n["mark"]]
++        if bool(previous["score"].get("price_conflict")) != bool(score.get("price_conflict")):
++            moved.append("- Price conflict: %s" % ("now present" if score.get("price_conflict") else "resolved"))
++        out += moved or ["- no check changed"]
++    return "\n".join(out)
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    ap.add_argument("--data", required=True)
++    ap.add_argument("--previous", help="teardown.json of the earlier version, to list what changed")
++    a = ap.parse_args()
++
++    def load(p):
++        with open(p, encoding="utf-8") as fh:
++            return json.load(fh)
++    try:
++        print(report(load(a.data), load(a.previous) if a.previous else None))
++    except ValueError as e:
++        sys.exit("score error: %s" % e)
++
++
++if __name__ == "__main__":
++    main()
