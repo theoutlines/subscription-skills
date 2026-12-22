@@ -87,9 +87,11 @@ Read both before writing the teardown:
    weak (an "improve" not an "add"). Run every cross-check — never recommend
    adding what already exists in some form.
 
-5. **Score.** Run every check in `references/scoring.md`: full, half or zero
-   points, nothing else. Then apply the consistency rule — every dimension
-   that lost 3+ points needs a matching row in the table.
+5. **Score.** Mark every check in `references/scoring.md` full, half or
+   zero and decide `price_conflict`, then run `scripts/score.py` (see below)
+   and use its numbers as printed. Never add up or adjust a score yourself.
+   Then apply the consistency rule — every dimension that lost 3+ points
+   needs a matching row in the table.
 
 6. **Prioritize.** Rank by impact × confidence × effort. Select 5–8 items;
    for a Strong paywall (85+), 3–8 is fine — never pad the table.
@@ -118,14 +120,13 @@ bars, and the ranked tests. It is the part people save and share, so make it.
    {
      "subtitle": "Fitness app · onboarding paywall",
      "verdict": "Line 1's read, minus the vertical (the subtitle names it).",
-     "score": {"dimensions": [
-       {"key": "value",     "label": "Value clarity",    "score": 0, "max": 20},
-       {"key": "pricing",   "label": "Pricing clarity",  "score": 0, "max": 20},
-       {"key": "hierarchy", "label": "Visual hierarchy", "score": 0, "max": 20},
-       {"key": "trust",     "label": "Trust & proof",    "score": 0, "max": 15},
-       {"key": "cta",       "label": "CTA",              "score": 0, "max": 15},
-       {"key": "offer",     "label": "Offer & nudges",   "score": 0, "max": 10}
-     ]},
+     "score": {
+       "checks": {
+         "headline": "full | half | zero",
+         "…": "one mark for each of the 23 IDs in references/scoring.md"
+       },
+       "price_conflict": "false, or what contradicts what"
+     },
      "strengths": ["2–4 short strengths, 2–5 words each"],
      "items": [
        {"n": 1, "priority": "High", "pattern": "Plan visual hierarchy",
@@ -147,7 +148,18 @@ bars, and the ranked tests. It is the part people save and share, so make it.
    - Keep `test` to one sentence; the card truncates past two lines.
    - Use the en dash (–) in ranges, matching the table.
 
-3. **Run the script** that ships in this skill's `scripts/` folder (the folder
+3. **Get the score.** Do this even when you can't render the card:
+
+   ```bash
+   python3 <skill-dir>/scripts/score.py --data teardown.json
+   ```
+
+   It prints the total, the dimension scores and a table of all 23 checks.
+   If it reports an error or a missing row, fix the data and run it again. If
+   you can't run code, add up the marks by the same rules and say the score
+   was added by hand.
+
+4. **Run the render script** that ships in this skill's `scripts/` folder (the folder
    next to this SKILL.md):
 
    ```bash
@@ -159,16 +171,17 @@ bars, and the ranked tests. It is the part people save and share, so make it.
    directory elsewhere. The only dependency is Pillow; if it's missing, try
    `pip install pillow`.
 
-4. **Check the pins** if you can view the PNG: each callout dot should sit on
+5. **Check the pins** if you can view the PNG: each callout dot should sit on
    (or right at) its element. If a dot is clearly off, fix its fractions and
    re-render once. Don't loop on it.
 
-5. **Share the PNG** with the user using the surface's file sharing, placed
+6. **Share the PNG** with the user using the surface's file sharing, placed
    after the table. Don't describe the card's contents or how it was made.
 
 If rendering fails for any reason, skip the card silently and deliver the
 text teardown. The text answer is complete on its own; never block on the
-card, and never show the user errors, JSON, or script output.
+card, and never show the user errors, JSON, or script output (the check table is the
+one exception).
 
 ## Output format
 
@@ -206,6 +219,9 @@ same fields. Columns, exactly:
   correct tier (see framing rules).
 
 **The report card** — the PNG, shared right after the table.
+
+**How the score adds up** — the 23-check table exactly as `score.py` printed
+it, under that heading.
 
 **The disclaimer**, verbatim:
 > *Patterns are drawn from Adapty's teardowns of top apps across numerous verticals; impact ranges are expected effect, not measured lift for your app.*
@@ -245,7 +261,12 @@ same fields. Columns, exactly:
 ## Re-runs
 
 If the user comes back with an updated screenshot of the same paywall, score
-it with the same rubric and open with the change: "28 → 61. The plan
+it from zero: mark all 23 checks again from the new image, without looking up
+the old marks first. Then run `score.py --data new.json --previous old.json`
+(when the old marks exist) and explain the change only by the checks it lists.
+If a mark moved but that part of the screen didn't, look at the screen again
+and settle it. Earlier scores without marks can't be compared: say so.
+Open with the change: "28 → 61. The plan
 hierarchy and savings fixes landed; trust is still at zero." Then the usual
 structure, with rows that were fixed moved into "Already working".
 

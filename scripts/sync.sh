@@ -22,5 +22,8 @@ echo "synced state-of-paywalls-2026-by-adapty"
 for f in "$DEST"/paywall-teardown/assets/fonts/Inter-*.ttf; do
   pyftsubset "$f" --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2190-21FF,U+2212,U+2264,U+2265,U+20AC,U+2122" --layout-features='*' --output-file="$f.sub" && mv "$f.sub" "$f"
 done
+# Our scoring changes on top of Adapty's original. If upstream moved and this fails, redo the patch by hand.
+git -C "$ROOT" apply "$ROOT/scripts/patches/paywall-teardown-scoring.patch"
+echo "patched paywall-teardown scoring"
 rm -rf "$TMP"
 echo "Now bump the version in plugins/subscription-skills/.claude-plugin/plugin.json and .claude-plugin/marketplace.json"

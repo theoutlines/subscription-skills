@@ -2,44 +2,32 @@
   "subtitle": "Fitness app · onboarding paywall",
   "verdict": "Clean and readable, but nothing tells the user which plan to pick, what yearly saves, or why to trust it.",
   "score": {
-    "dimensions": [
-      {
-        "key": "value",
-        "label": "Value clarity",
-        "score": 2,
-        "max": 20
-      },
-      {
-        "key": "pricing",
-        "label": "Pricing clarity",
-        "score": 10,
-        "max": 20
-      },
-      {
-        "key": "hierarchy",
-        "label": "Visual hierarchy",
-        "score": 7,
-        "max": 20
-      },
-      {
-        "key": "trust",
-        "label": "Trust & proof",
-        "score": 0,
-        "max": 15
-      },
-      {
-        "key": "cta",
-        "label": "CTA",
-        "score": 6,
-        "max": 15
-      },
-      {
-        "key": "offer",
-        "label": "Offer & nudges",
-        "score": 3,
-        "max": 10
-      }
-    ]
+    "checks": {
+      "headline": "zero",
+      "results": "zero",
+      "scannable": "half",
+      "hero": "zero",
+      "contrast": "zero",
+      "period": "full",
+      "equivalent": "zero",
+      "savings": "zero",
+      "terms": "full",
+      "dominant_plan": "zero",
+      "scan_path": "half",
+      "legibility": "full",
+      "decision_zone": "zero",
+      "social_proof": "zero",
+      "reassurance": "zero",
+      "trust_axis": "zero",
+      "cta_contrast": "half",
+      "cta_text": "zero",
+      "cta_width": "half",
+      "cta_position": "full",
+      "badge": "zero",
+      "anchor": "half",
+      "urgency": "full"
+    },
+    "price_conflict": false
   },
   "strengths": [
     "Billing period on both plans",
